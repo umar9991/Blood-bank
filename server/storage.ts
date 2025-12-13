@@ -1,4 +1,4 @@
-import { donors, bloodRequests, adminUsers, type Donor, type InsertDonor, type BloodRequest, type InsertBloodRequest, type DonorSearchFilters, type DashboardStats, type BloodGroupStats, type BloodGroup, bloodGroups } from "@shared/schema";
+import { donors, bloodRequests, adminUsers, type Donor, type InsertDonor, type BloodRequest, type InsertBloodRequest, type AdminUser, type InsertAdminUser, type DonorSearchFilters, type DashboardStats, type BloodGroupStats, type BloodGroup, bloodGroups } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, ilike, or, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
@@ -24,6 +24,8 @@ export interface IStorage {
   createBloodRequest(request: InsertBloodRequest): Promise<BloodRequest>;
   updateBloodRequest(id: number, updates: Partial<BloodRequest>): Promise<BloodRequest | undefined>;
   getAdminStats(): Promise<DashboardStats>;
+  getAdminByUsername(username: string): Promise<AdminUser | undefined>;
+  createAdmin(admin: InsertAdminUser): Promise<AdminUser>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -153,6 +155,16 @@ export class DatabaseStorage implements IStorage {
       emergencyRequests: allRequests.filter(r => r.urgency === "critical" || r.urgency === "urgent").length,
       bloodGroupStats,
     };
+  }
+
+  async getAdminByUsername(username: string): Promise<AdminUser | undefined> {
+    const [admin] = await db.select().from(adminUsers).where(eq(adminUsers.username, username));
+    return admin || undefined;
+  }
+
+  async createAdmin(insertAdmin: InsertAdminUser): Promise<AdminUser> {
+    const [admin] = await db.insert(adminUsers).values(insertAdmin).returning();
+    return admin;
   }
 }
 

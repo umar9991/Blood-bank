@@ -1,23 +1,140 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BloodGroupIcon } from "@/components/BloodGroupIcon";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Users, Activity, AlertTriangle, TrendingUp, Trash2, Search, Download, RefreshCw, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { queryClient } from "@/lib/queryClient";
+import { Users, Activity, AlertTriangle, TrendingUp, Trash2, Search, Download, RefreshCw, LogOut, Lock } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from "recharts";
 import type { Donor, BloodRequest, DashboardStats, BloodGroup } from "@shared/schema";
 
 const COLORS = ["#DC2626", "#EF4444", "#F87171", "#FCA5A5", "#991B1B", "#7F1D1D", "#B91C1C", "#450A0A"];
 
-export default function Admin() {
+function getAuthToken(): string | null {
+  return localStorage.getItem("adminToken");
+}
+
+function setAuthToken(token: string): void {
+  localStorage.setItem("adminToken", token);
+}
+
+function removeAuthToken(): void {
+  localStorage.removeItem("adminToken");
+}
+
+async function authApiRequest(method: string, url: string, body?: object): Promise<Response> {
+  const token = getAuthToken();
+  const headers: HeadersInit = {
+    "Content-Type": "application/json",
+  };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  const res = await fetch(url, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return res;
+}
+
+function LoginForm({ onSuccess }: { onSuccess: () => void }) {
+  const { toast } = useToast();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Authentication failed");
+      }
+
+      const data = await res.json();
+      setAuthToken(data.token);
+      toast({ title: "Login successful" });
+      onSuccess();
+    } catch (error) {
+      toast({
+        title: "Login failed",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md p-8">
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 mx-auto mb-4 bg-primary/10 rounded-full flex items-center justify-center">
+            <Lock className="w-8 h-8 text-primary" />
+          </div>
+          <h1 className="font-heading text-2xl font-bold" data-testid="text-login-title">
+            Admin Login
+          </h1>
+          <p className="text-muted-foreground text-sm mt-2">
+            Sign in to access the dashboard
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="username">Username</Label>
+            <Input
+              id="username"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Enter your username"
+              required
+              data-testid="input-username"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              required
+              data-testid="input-password"
+            />
+          </div>
+
+          <Button type="submit" className="w-full" disabled={isLoading} data-testid="button-login">
+            {isLoading ? "Please wait..." : "Sign In"}
+          </Button>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -25,6 +142,14 @@ export default function Admin() {
 
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/admin/stats"],
+    queryFn: async () => {
+      const res = await authApiRequest("GET", "/api/admin/stats");
+      if (!res.ok) {
+        if (res.status === 401) onLogout();
+        throw new Error("Failed to fetch stats");
+      }
+      return res.json();
+    },
   });
 
   const { data: donors, isLoading: donorsLoading } = useQuery<Donor[]>({
@@ -37,7 +162,11 @@ export default function Admin() {
 
   const deleteMutation = useMutation({
     mutationFn: async (donorId: number) => {
-      await apiRequest("DELETE", `/api/donors/${donorId}`);
+      const res = await authApiRequest("DELETE", `/api/donors/${donorId}`);
+      if (!res.ok) {
+        if (res.status === 401) onLogout();
+        throw new Error("Failed to delete donor");
+      }
     },
     onSuccess: () => {
       toast({ title: "Donor deleted successfully" });
@@ -53,7 +182,11 @@ export default function Admin() {
 
   const updateRequestMutation = useMutation({
     mutationFn: async ({ id, status }: { id: number; status: string }) => {
-      await apiRequest("PATCH", `/api/requests/${id}`, { status });
+      const res = await authApiRequest("PATCH", `/api/requests/${id}`, { status });
+      if (!res.ok) {
+        if (res.status === 401) onLogout();
+        throw new Error("Failed to update request");
+      }
     },
     onSuccess: () => {
       toast({ title: "Request updated successfully" });
@@ -109,6 +242,10 @@ export default function Admin() {
               <Button variant="outline" size="sm" data-testid="button-export">
                 <Download className="h-4 w-4 mr-1" />
                 Export
+              </Button>
+              <Button variant="outline" size="sm" onClick={onLogout} data-testid="button-logout">
+                <LogOut className="h-4 w-4 mr-1" />
+                Logout
               </Button>
             </div>
           </div>
@@ -363,4 +500,53 @@ export default function Admin() {
       </Dialog>
     </div>
   );
+}
+
+export default function Admin() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const token = getAuthToken();
+      if (!token) {
+        setIsCheckingAuth(false);
+        return;
+      }
+
+      try {
+        const res = await authApiRequest("GET", "/api/admin/verify");
+        if (res.ok) {
+          setIsAuthenticated(true);
+        } else {
+          removeAuthToken();
+        }
+      } catch {
+        removeAuthToken();
+      }
+      setIsCheckingAuth(false);
+    };
+
+    checkAuth();
+  }, []);
+
+  const handleLogout = () => {
+    removeAuthToken();
+    setIsAuthenticated(false);
+    queryClient.clear();
+  };
+
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <LoginForm onSuccess={() => setIsAuthenticated(true)} />;
+  }
+
+  return <AdminDashboard onLogout={handleLogout} />;
 }

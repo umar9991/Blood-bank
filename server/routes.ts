@@ -3,11 +3,47 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertDonorSchema, insertBloodRequestSchema, type DonorSearchFilters, type BloodGroup, bloodGroups } from "@shared/schema";
 import { z } from "zod";
+import { requireAuth, hashPassword, verifyPassword, generateToken, type AuthenticatedRequest } from "./auth";
+
+const loginSchema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
+});
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  app.post("/api/admin/login", async (req, res) => {
+    try {
+      const { username, password } = loginSchema.parse(req.body);
+      const admin = await storage.getAdminByUsername(username);
+      
+      if (!admin) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      
+      const validPassword = await verifyPassword(password, admin.password);
+      if (!validPassword) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      
+      const token = generateToken(admin.id, admin.username);
+      res.json({ token, username: admin.username });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request" });
+      }
+      console.error("Login error:", error);
+      res.status(500).json({ error: "Login failed" });
+    }
+  });
+
+
+  app.get("/api/admin/verify", requireAuth, (req: AuthenticatedRequest, res) => {
+    res.json({ valid: true, username: req.adminUsername });
+  });
 
   app.get("/api/donors", async (req, res) => {
     try {
@@ -94,7 +130,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/donors/:id", async (req, res) => {
+  app.patch("/api/donors/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
@@ -113,7 +149,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/donors/:id", async (req, res) => {
+  app.delete("/api/donors/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
@@ -156,7 +192,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/requests/:id", async (req, res) => {
+  app.patch("/api/requests/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
@@ -175,7 +211,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/admin/stats", async (req, res) => {
+  app.get("/api/admin/stats", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const stats = await storage.getAdminStats();
       res.json(stats);
