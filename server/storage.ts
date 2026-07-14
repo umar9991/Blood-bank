@@ -10,7 +10,7 @@ import {
   type BloodGroupStats, 
   type BloodGroup, 
   bloodGroups 
-} from "@shared/schema";
+} from "../shared/schema";
 import { db } from "./db";
 import { randomBytes } from "crypto";
 import { ObjectId } from "mongodb";

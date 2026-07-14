@@ -1,34 +1,29 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertDonorSchema, insertBloodRequestSchema, type DonorSearchFilters, type BloodGroup, bloodGroups } from "@shared/schema";
+import { insertDonorSchema, insertBloodRequestSchema, type DonorSearchFilters, type BloodGroup, bloodGroups } from "../shared/schema";
 import { z } from "zod";
-import { requireAuth, hashPassword, verifyPassword, generateToken, type AuthenticatedRequest } from "./auth";
+import { requireAuth, verifyPassword, generateToken, type AuthenticatedRequest } from "./auth";
 
 const loginSchema = z.object({
   username: z.string().min(1),
   password: z.string().min(1),
 });
 
-export async function registerRoutes(
-  httpServer: Server,
-  app: Express
-): Promise<Server> {
-
+export function registerRoutes(app: Express): void {
   app.post("/api/admin/login", async (req, res) => {
     try {
       const { username, password } = loginSchema.parse(req.body);
       const admin = await storage.getAdminByUsername(username);
-      
+
       if (!admin) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
-      
+
       const validPassword = await verifyPassword(password, admin.password);
       if (!validPassword) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
-      
+
       const token = generateToken(admin.id, admin.username);
       res.json({ token, username: admin.username });
     } catch (error) {
@@ -40,12 +35,11 @@ export async function registerRoutes(
     }
   });
 
-
   app.get("/api/admin/verify", requireAuth, (req: AuthenticatedRequest, res) => {
     res.json({ valid: true, username: req.adminUsername });
   });
 
-  app.get("/api/donors", async (req, res) => {
+  app.get("/api/donors", async (_req, res) => {
     try {
       const donors = await storage.getDonors();
       res.json(donors);
@@ -53,32 +47,32 @@ export async function registerRoutes(
       console.error("Error fetching donors:", error);
       res.status(500).json({ error: "Failed to fetch donors" });
     }
-  }); 
+  });
 
   app.get("/api/donors/search", async (req, res) => {
     try {
       const { bloodGroups: bloodGroupsParam, city, isAvailable, isEmergencyOnly, search } = req.query;
-      
+
       const filters: DonorSearchFilters = {};
-      
+
       if (bloodGroupsParam && typeof bloodGroupsParam === "string") {
-        filters.bloodGroups = bloodGroupsParam.split(",").filter(bg => 
-          bloodGroups.includes(bg as BloodGroup)
+        filters.bloodGroups = bloodGroupsParam.split(",").filter((bg) =>
+          bloodGroups.includes(bg as BloodGroup),
         ) as BloodGroup[];
       }
-      
+
       if (city && typeof city === "string") {
         filters.city = city;
       }
-      
+
       if (isAvailable !== undefined) {
         filters.isAvailable = isAvailable === "true";
       }
-      
+
       if (isEmergencyOnly === "true") {
         filters.isEmergencyOnly = true;
       }
-      
+
       const donors = await storage.searchDonors(filters, search as string);
       res.json(donors);
     } catch (error) {
@@ -87,7 +81,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/donors/stats", async (req, res) => {
+  app.get("/api/donors/stats", async (_req, res) => {
     try {
       const stats = await storage.getDonorStats();
       res.json({ bloodGroupStats: stats });
@@ -103,12 +97,12 @@ export async function registerRoutes(
       if (isNaN(id)) {
         return res.status(400).json({ error: "Invalid donor ID" });
       }
-      
+
       const donor = await storage.getDonor(id);
       if (!donor) {
         return res.status(404).json({ error: "Donor not found" });
       }
-      
+
       res.json(donor);
     } catch (error) {
       console.error("Error fetching donor:", error);
@@ -136,12 +130,12 @@ export async function registerRoutes(
       if (isNaN(id)) {
         return res.status(400).json({ error: "Invalid donor ID" });
       }
-      
+
       const donor = await storage.updateDonor(id, req.body);
       if (!donor) {
         return res.status(404).json({ error: "Donor not found" });
       }
-      
+
       res.json(donor);
     } catch (error) {
       console.error("Error updating donor:", error);
@@ -155,12 +149,12 @@ export async function registerRoutes(
       if (isNaN(id)) {
         return res.status(400).json({ error: "Invalid donor ID" });
       }
-      
+
       const deleted = await storage.deleteDonor(id);
       if (!deleted) {
         return res.status(404).json({ error: "Donor not found" });
       }
-      
+
       res.json({ success: true });
     } catch (error) {
       console.error("Error deleting donor:", error);
@@ -168,7 +162,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/requests", async (req, res) => {
+  app.get("/api/requests", async (_req, res) => {
     try {
       const requests = await storage.getBloodRequests();
       res.json(requests);
@@ -198,12 +192,12 @@ export async function registerRoutes(
       if (isNaN(id)) {
         return res.status(400).json({ error: "Invalid request ID" });
       }
-      
+
       const request = await storage.updateBloodRequest(id, req.body);
       if (!request) {
         return res.status(404).json({ error: "Request not found" });
       }
-      
+
       res.json(request);
     } catch (error) {
       console.error("Error updating request:", error);
@@ -211,7 +205,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/admin/stats", requireAuth, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/admin/stats", requireAuth, async (_req: AuthenticatedRequest, res) => {
     try {
       const stats = await storage.getAdminStats();
       res.json(stats);
@@ -220,6 +214,4 @@ export async function registerRoutes(
       res.status(500).json({ error: "Failed to fetch admin stats" });
     }
   });
-
-  return httpServer;
 }

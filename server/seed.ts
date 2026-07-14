@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { db } from "./db";
 import { randomBytes } from "crypto";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 
 function generateDonorId(): string {
   return "BL" + randomBytes(4).toString("hex").toUpperCase();
