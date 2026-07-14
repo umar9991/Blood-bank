@@ -1,11 +1,15 @@
 import "dotenv/config";
 import { createServer } from "http";
 import { createApp, log } from "./app";
+import { connectDB } from "./db";
 import { serveStatic } from "./static";
 
 (async () => {
   try {
-    const app = await createApp();
+    await connectDB();
+    log("Connected to MongoDB");
+
+    const app = createApp();
     const httpServer = createServer(app);
 
     if (process.env.NODE_ENV === "production") {

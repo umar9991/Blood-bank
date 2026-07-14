@@ -1,18 +1,21 @@
-import "dotenv/config";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import type { Express } from "express";
+import serverless from "serverless-http";
 import { createApp } from "../server/app";
 
-let appPromise: Promise<Express> | null = null;
-
-function getApp() {
-  if (!appPromise) {
-    appPromise = createApp();
-  }
-  return appPromise;
-}
+const app = createApp();
+const serverlessHandler = serverless(app);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const app = await getApp();
-  return app(req as any, res as any);
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return await (serverlessHandler as any)(req, res);
+  } catch (err: any) {
+    console.error("Serverless handler failed:", err);
+    if (!res.headersSent) {
+      res.status(500).json({
+        error: "API crashed",
+        message: err?.message || String(err),
+      });
+    }
+  }
 }

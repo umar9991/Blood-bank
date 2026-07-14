@@ -1,13 +1,34 @@
-# Vercel deploy (Blood Bank)
+# Vercel deploy (Blood Bank) — fix 500 errors
 
-1. Create free MongoDB Atlas cluster (M0) — usually no card needed.
-2. Vercel → New Project → import `umar9991/Blood-bank` (Hobby, no card).
-3. Set Environment Variables:
-   - DATABASE_URL
-   - DATABASE_NAME=bloodflow_manager
-   - SESSION_SECRET=(long random string)
-   - NODE_ENV=production
-4. Deploy. Copy the URL (e.g. https://blood-bank-xxx.vercel.app).
-5. Seed admin once (local with same DATABASE_URL):
-   npm run seed
-6. Put that URL on Samra site Humanity Indeed button / VITE_BLOODFLOW_URL.
+## Required Environment Variables (Vercel → Settings → Environment Variables)
+
+Add for **Production** + **Preview**, then **Redeploy**:
+
+| Name | Example |
+|------|---------|
+| `DATABASE_URL` | `mongodb+srv://USER:PASS@cluster....mongodb.net/?retryWrites=true&w=majority` |
+| `DATABASE_NAME` | `bloodflow_manager` |
+| `SESSION_SECRET` | long random string |
+| `NODE_ENV` | `production` |
+
+Without `DATABASE_URL`, all APIs return 500.
+
+## MongoDB Atlas (required for Vercel)
+
+1. Atlas → **Network Access** → Add IP → **Allow Access from Anywhere** (`0.0.0.0/0`)
+2. Atlas → **Database Access** → user with read/write
+3. Copy connection string into `DATABASE_URL`
+
+## After deploy — test
+
+- Health: `https://YOUR-APP.vercel.app/api/health` → should show `{ "ok": true, "db": true }`
+- Donors: `https://YOUR-APP.vercel.app/api/donors`
+
+## Seed admin (once, from your PC)
+
+```bash
+# .env must use the SAME DATABASE_URL as Vercel
+npm run seed
+```
+
+Default admin: `admin` / `bloodlink2024` — change after first login.

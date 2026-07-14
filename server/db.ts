@@ -1,34 +1,41 @@
-import { MongoClient, Db } from "mongodb";
+import { MongoClient, type Db } from "mongodb";
 
-let client: MongoClient | null = null;
-let dbInstance: Db | null = null;
+type MongoGlobal = typeof globalThis & {
+  _bloodflowMongoClient?: MongoClient;
+  _bloodflowMongoPromise?: Promise<MongoClient>;
+};
+
+const g = globalThis as MongoGlobal;
 
 export async function connectDB(): Promise<Db> {
-  if (dbInstance) return dbInstance;
-
   const uri = process.env.DATABASE_URL;
   if (!uri) {
-    throw new Error("DATABASE_URL must be set. Did you forget to provision a database?");
+    throw new Error(
+      "DATABASE_URL is missing. Add it in Vercel → Project → Settings → Environment Variables, then Redeploy.",
+    );
   }
 
-  if (!client) {
-    client = new MongoClient(uri);
+  if (!g._bloodflowMongoPromise) {
+    const client = new MongoClient(uri, {
+      maxPoolSize: 5,
+      serverSelectionTimeoutMS: 10000,
+    });
+    g._bloodflowMongoClient = client;
+    g._bloodflowMongoPromise = client.connect().catch((err) => {
+      g._bloodflowMongoPromise = undefined;
+      g._bloodflowMongoClient = undefined;
+      throw err;
+    });
   }
 
-  await client.connect();
+  const client = await g._bloodflowMongoPromise;
   const dbName = process.env.DATABASE_NAME || "bloodflow_manager";
-  dbInstance = client.db(dbName);
-  return dbInstance;
+  return client.db(dbName);
 }
 
 export const db = {
-  getInstance: async () => {
-    if (!dbInstance) {
-      return await connectDB();
-    }
-    return dbInstance;
-  },
+  getInstance: async () => connectDB(),
   get client() {
-    return client;
+    return g._bloodflowMongoClient ?? null;
   },
 };
