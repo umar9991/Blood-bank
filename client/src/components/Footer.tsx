@@ -18,10 +18,10 @@ export function Footer() {
             <p className="text-muted-foreground text-sm leading-relaxed">
               Connecting blood donors with those in need. Every drop counts, every donor matters.
             </p>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            {/* <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Heart className="h-4 w-4 text-primary" />
               <span>Saving lives since 2024</span>
-            </div>
+            </div> */}
           </div>
 
           <div className="space-y-4">
@@ -62,15 +62,15 @@ export function Footer() {
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <Phone className="h-4 w-4 text-primary flex-shrink-0" />
-                <span>1-800-BLOODLINK</span>
+                <span>03338051344-BLOODLINK</span>
               </div>
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <Mail className="h-4 w-4 text-primary flex-shrink-0" />
-                <span>support@bloodlink.org</span>
+                <span>umar.appdev@gmail.com</span>
               </div>
               <div className="flex items-start gap-3 text-sm text-muted-foreground">
                 <MapPin className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                <span>123 Medical Center Drive, Healthcare City, HC 12345</span>
+                <span>Plot 45, Medical Center Road, G-8 Markaz, Islamabad 44000</span>
               </div>
             </div>
           </div>

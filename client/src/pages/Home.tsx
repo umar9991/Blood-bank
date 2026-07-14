@@ -31,13 +31,13 @@ export default function Home() {
           <div className="absolute top-40 right-1/4 w-16 h-16 rounded-full bg-primary animate-float" style={{ animationDelay: "2s" }} />
         </div>
 
-        <div className="container mx-auto px-4 relative z-10">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 relative z-10">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-8">
+            <div className="space-y-8">      
               <div className="space-y-4">
                 <h1 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-foreground leading-tight" data-testid="text-hero-title">
                   Donate Blood,
-                  <span className="block text-primary">Save Lives</span>
+                  <span className="block text-primary">Save Lives</span >
                 </h1>
                 <p className="text-lg md:text-xl text-muted-foreground max-w-lg leading-relaxed" data-testid="text-hero-subtitle">
                   Join thousands of heroes who give the gift of life. Every donation can save up to three lives. Register today and become a lifesaver.
@@ -113,7 +113,7 @@ export default function Home() {
       <StatsCounter />
 
       <section className="py-16 md:py-24 bg-background" data-testid="section-blood-availability">
-        <div className="container mx-auto px-4">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4" data-testid="text-availability-title">
               Blood Availability
@@ -142,7 +142,7 @@ export default function Home() {
       </section>
 
       <section className="py-16 md:py-24 bg-card border-y" data-testid="section-how-it-works">
-        <div className="container mx-auto px-4">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">
               How It Works
@@ -191,7 +191,7 @@ export default function Home() {
       </section>
 
       <section className="py-16 md:py-24 bg-primary text-primary-foreground" data-testid="section-cta">
-        <div className="container mx-auto px-4 text-center">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 text-center">
           <h2 className="font-heading text-3xl md:text-4xl font-bold mb-4">
             Ready to Make a Difference?
           </h2>

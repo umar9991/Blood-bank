@@ -180,7 +180,7 @@ export default function Emergency() {
                           Contact Person
                         </FormLabel>
                         <FormControl>
-                          <Input placeholder="John Doe" {...field} data-testid="input-contact-name" />
+                          <Input placeholder="Ali Ahmed" {...field} data-testid="input-contact-name" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -197,7 +197,7 @@ export default function Emergency() {
                           Contact Phone
                         </FormLabel>
                         <FormControl>
-                          <Input type="tel" placeholder="+1 (555) 000-0000" {...field} data-testid="input-contact-phone" />
+                          <Input type="tel" placeholder="03001234567" {...field} data-testid="input-contact-phone" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

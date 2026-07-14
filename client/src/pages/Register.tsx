@@ -98,7 +98,7 @@ export default function Register() {
                         </FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="John Doe"
+                            placeholder="Ali Ahmed"
                             {...field}
                             data-testid="input-full-name"
                           />
@@ -120,7 +120,7 @@ export default function Register() {
                         <FormControl>
                           <Input
                             type="email"
-                            placeholder="john@example.com"
+                            placeholder="umar@example.com"
                             {...field}
                             data-testid="input-email"
                           />
@@ -144,7 +144,7 @@ export default function Register() {
                         <FormControl>
                           <Input
                             type="tel"
-                            placeholder="+1 (555) 000-0000"
+                            placeholder="03001234567"
                             {...field}
                             data-testid="input-phone"
                           />

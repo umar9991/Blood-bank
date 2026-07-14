@@ -6,33 +6,33 @@ const JWT_SECRET = process.env.SESSION_SECRET || "bloodlink-secret-key-change-in
 const SALT_ROUNDS = 10;
 
 export interface AuthenticatedRequest extends Request {
-  adminId?: number;
+  adminId?: string | number;
   adminUsername?: string;
 }
 
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, SALT_ROUNDS);
+export async function hashPassword(password: string): Promise<string> {  
+  return bcrypt.hash(password, SALT_ROUNDS);  
 }
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
 }
 
-export function generateToken(adminId: number, username: string): string {
+export function generateToken(adminId: string | number, username: string): string {
   return jwt.sign(
     { adminId, username },
-    JWT_SECRET,
+    JWT_SECRET,  
     { expiresIn: "24h" }
   );
 }
 
-export function verifyToken(token: string): { adminId: number; username: string } | null {
+export function verifyToken(token: string): { adminId: string | number; username: string } | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as { adminId: number; username: string };
+    return jwt.verify(token, JWT_SECRET) as { adminId: string | number; username: string };
   } catch {
     return null;
   }
-}
+}   
 
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;

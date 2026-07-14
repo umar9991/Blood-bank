@@ -1,7 +1,19 @@
-import { donors, bloodRequests, adminUsers, type Donor, type InsertDonor, type BloodRequest, type InsertBloodRequest, type AdminUser, type InsertAdminUser, type DonorSearchFilters, type DashboardStats, type BloodGroupStats, type BloodGroup, bloodGroups } from "@shared/schema";
+import { 
+  type Donor, 
+  type InsertDonor, 
+  type BloodRequest, 
+  type InsertBloodRequest, 
+  type AdminUser, 
+  type InsertAdminUser, 
+  type DonorSearchFilters, 
+  type DashboardStats, 
+  type BloodGroupStats, 
+  type BloodGroup, 
+  bloodGroups 
+} from "@shared/schema";
 import { db } from "./db";
-import { eq, and, ilike, or, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
+import { ObjectId } from "mongodb";
 
 function generateDonorId(): string {
   return "BL" + randomBytes(4).toString("hex").toUpperCase();
@@ -9,6 +21,36 @@ function generateDonorId(): string {
 
 function generateRequestId(): string {
   return "RQ" + randomBytes(4).toString("hex").toUpperCase();
+}
+
+// Helper to convert MongoDB document to Donor with numeric ID for compatibility
+function toDonor(doc: any): Donor {
+  const { _id, createdAt, ...rest } = doc;
+  return {
+    ...rest,
+    id: _id ? parseInt(_id.toString().slice(-6), 16) : undefined,
+    createdAt: createdAt instanceof Date ? createdAt : new Date(createdAt),
+  } as Donor;
+}
+
+// Helper to convert MongoDB document to BloodRequest with numeric ID
+function toBloodRequest(doc: any): BloodRequest {
+  const { _id, createdAt, ...rest } = doc;
+  return {
+    ...rest,
+    id: _id ? parseInt(_id.toString().slice(-6), 16) : undefined,
+    createdAt: createdAt instanceof Date ? createdAt : new Date(createdAt),
+  } as BloodRequest;
+}
+
+// Helper to convert MongoDB document to AdminUser with numeric ID
+function toAdminUser(doc: any): AdminUser {
+  const { _id, createdAt, ...rest } = doc;
+  return {
+    ...rest,
+    id: _id ? parseInt(_id.toString().slice(-6), 16) : undefined,
+    createdAt: createdAt instanceof Date ? createdAt : new Date(createdAt),
+  } as AdminUser;
 }
 
 export interface IStorage {
@@ -30,91 +72,118 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   async getDonors(): Promise<Donor[]> {
-    return await db.select().from(donors).orderBy(donors.createdAt);
+    const database = await db.getInstance();
+    const donors = await database.collection("donors").find({}).sort({ createdAt: 1 }).toArray();
+    return donors.map(toDonor);
   }
 
   async getDonor(id: number): Promise<Donor | undefined> {
-    const [donor] = await db.select().from(donors).where(eq(donors.id, id));
-    return donor || undefined;
+    const database = await db.getInstance();
+    // Convert numeric ID to ObjectId (using a simple hash approach)
+    // For better performance, you might want to store numeric ID as a field
+    const allDonors = await database.collection("donors").find({}).toArray();
+    const donor = allDonors.find(d => {
+      const docId = parseInt(d._id.toString().slice(-6), 16);
+      return docId === id;
+    });
+    return donor ? toDonor(donor) : undefined;
   }
 
   async getDonorByDonorId(donorId: string): Promise<Donor | undefined> {
-    const [donor] = await db.select().from(donors).where(eq(donors.donorId, donorId));
-    return donor || undefined;
+    const database = await db.getInstance();
+    const donor = await database.collection("donors").findOne({ donorId });
+    return donor ? toDonor(donor) : undefined;
   }
 
   async createDonor(insertDonor: InsertDonor): Promise<Donor> {
+    const database = await db.getInstance();
     const donorId = generateDonorId();
-    const [donor] = await db
-      .insert(donors)
-      .values({ ...insertDonor, donorId })
-      .returning();
-    return donor;
+    const donorDoc = {
+      ...insertDonor,
+      donorId,
+      createdAt: new Date(),
+    };
+    const result = await database.collection("donors").insertOne(donorDoc);
+    const donor = await database.collection("donors").findOne({ _id: result.insertedId });
+    return toDonor(donor!);
   }
 
   async updateDonor(id: number, updates: Partial<InsertDonor>): Promise<Donor | undefined> {
-    const [donor] = await db
-      .update(donors)
-      .set(updates)
-      .where(eq(donors.id, id))
-      .returning();
-    return donor || undefined;
+    const database = await db.getInstance();
+    // Find donor by numeric ID
+    const allDonors = await database.collection("donors").find({}).toArray();
+    const donor = allDonors.find(d => {
+      const docId = parseInt(d._id.toString().slice(-6), 16);
+      return docId === id;
+    });
+    
+    if (!donor) return undefined;
+    
+    await database.collection("donors").updateOne(
+      { _id: donor._id },
+      { $set: updates }
+    );
+    
+    const updated = await database.collection("donors").findOne({ _id: donor._id });
+    return updated ? toDonor(updated) : undefined;
   }
 
   async deleteDonor(id: number): Promise<boolean> {
-    const result = await db.delete(donors).where(eq(donors.id, id)).returning();
-    return result.length > 0;
+    const database = await db.getInstance();
+    const allDonors = await database.collection("donors").find({}).toArray();
+    const donor = allDonors.find(d => {
+      const docId = parseInt(d._id.toString().slice(-6), 16);
+      return docId === id;
+    });
+    
+    if (!donor) return false;
+    
+    const result = await database.collection("donors").deleteOne({ _id: donor._id });
+    return result.deletedCount > 0;
   }
 
   async searchDonors(filters: DonorSearchFilters, search?: string): Promise<Donor[]> {
-    let query = db.select().from(donors);
-    
-    const conditions: any[] = [];
+    const database = await db.getInstance();
+    const query: any = {};
     
     if (filters.bloodGroups && filters.bloodGroups.length > 0) {
-      conditions.push(
-        or(...filters.bloodGroups.map(bg => eq(donors.bloodGroup, bg)))
-      );
+      query.bloodGroup = { $in: filters.bloodGroups };
     }
     
     if (filters.city) {
-      conditions.push(eq(donors.city, filters.city));
+      query.city = filters.city;
     }
     
     if (filters.isAvailable !== undefined) {
-      conditions.push(eq(donors.isAvailable, filters.isAvailable));
+      query.isAvailable = filters.isAvailable;
     }
     
     if (filters.isEmergencyOnly) {
-      conditions.push(eq(donors.isEmergencyDonor, true));
+      query.isEmergencyDonor = true;
     }
     
     if (search) {
-      conditions.push(
-        or(
-          ilike(donors.fullName, `%${search}%`),
-          ilike(donors.city, `%${search}%`),
-          ilike(donors.donorId, `%${search}%`)
-        )
-      );
+      query.$or = [
+        { fullName: { $regex: search, $options: "i" } },
+        { city: { $regex: search, $options: "i" } },
+        { donorId: { $regex: search, $options: "i" } },
+      ];
     }
     
-    if (conditions.length > 0) {
-      return await db.select().from(donors).where(and(...conditions));
-    }
-    
-    return await db.select().from(donors);
+    const donors = await database.collection("donors").find(query).toArray();
+    return donors.map(toDonor);
   }
 
   async getDonorStats(): Promise<BloodGroupStats[]> {
-    const allDonors = await db.select().from(donors);
+    const database = await db.getInstance();
+    const allDonors = await database.collection("donors").find({}).toArray();
     
     const stats: BloodGroupStats[] = bloodGroups.map(bg => {
-      const groupDonors = allDonors.filter(d => d.bloodGroup === bg);
+      const groupDonors = allDonors.filter((d: any) => d.bloodGroup === bg);
       return {
         bloodGroup: bg,
         count: groupDonors.length,
-        available: groupDonors.filter(d => d.isAvailable).length,
+        available: groupDonors.filter((d: any) => d.isAvailable).length,
       };
     });
     
@@ -122,49 +191,74 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBloodRequests(): Promise<BloodRequest[]> {
-    return await db.select().from(bloodRequests).orderBy(bloodRequests.createdAt);
+    const database = await db.getInstance();
+    const requests = await database.collection("bloodRequests").find({}).sort({ createdAt: 1 }).toArray();
+    return requests.map(toBloodRequest);
   }
 
   async createBloodRequest(insertRequest: InsertBloodRequest): Promise<BloodRequest> {
+    const database = await db.getInstance();
     const requestId = generateRequestId();
-    const [request] = await db
-      .insert(bloodRequests)
-      .values({ ...insertRequest, requestId, status: "pending" })
-      .returning();
-    return request;
+    const requestDoc = {
+      ...insertRequest,
+      requestId,
+      status: "pending",
+      createdAt: new Date(),
+    };
+    const result = await database.collection("bloodRequests").insertOne(requestDoc);
+    const request = await database.collection("bloodRequests").findOne({ _id: result.insertedId });
+    return toBloodRequest(request!);
   }
 
   async updateBloodRequest(id: number, updates: Partial<BloodRequest>): Promise<BloodRequest | undefined> {
-    const [request] = await db
-      .update(bloodRequests)
-      .set(updates)
-      .where(eq(bloodRequests.id, id))
-      .returning();
-    return request || undefined;
+    const database = await db.getInstance();
+    const allRequests = await database.collection("bloodRequests").find({}).toArray();
+    const request = allRequests.find(r => {
+      const docId = parseInt(r._id.toString().slice(-6), 16);
+      return docId === id;
+    });
+    
+    if (!request) return undefined;
+    
+    await database.collection("bloodRequests").updateOne(
+      { _id: request._id },
+      { $set: updates }
+    );
+    
+    const updated = await database.collection("bloodRequests").findOne({ _id: request._id });
+    return updated ? toBloodRequest(updated) : undefined;
   }
 
   async getAdminStats(): Promise<DashboardStats> {
-    const allDonors = await db.select().from(donors);
-    const allRequests = await db.select().from(bloodRequests);
+    const database = await db.getInstance();
+    const allDonors = await database.collection("donors").find({}).toArray();
+    const allRequests = await database.collection("bloodRequests").find({}).toArray();
     const bloodGroupStats = await this.getDonorStats();
     
     return {
       totalDonors: allDonors.length,
-      activeDonors: allDonors.filter(d => d.isAvailable).length,
-      pendingRequests: allRequests.filter(r => r.status === "pending").length,
-      emergencyRequests: allRequests.filter(r => r.urgency === "critical" || r.urgency === "urgent").length,
+      activeDonors: allDonors.filter((d: any) => d.isAvailable).length,
+      pendingRequests: allRequests.filter((r: any) => r.status === "pending").length,
+      emergencyRequests: allRequests.filter((r: any) => r.urgency === "critical" || r.urgency === "urgent").length,
       bloodGroupStats,
     };
   }
 
   async getAdminByUsername(username: string): Promise<AdminUser | undefined> {
-    const [admin] = await db.select().from(adminUsers).where(eq(adminUsers.username, username));
-    return admin || undefined;
+    const database = await db.getInstance();
+    const admin = await database.collection("adminUsers").findOne({ username });
+    return admin ? toAdminUser(admin) : undefined;
   }
 
   async createAdmin(insertAdmin: InsertAdminUser): Promise<AdminUser> {
-    const [admin] = await db.insert(adminUsers).values(insertAdmin).returning();
-    return admin;
+    const database = await db.getInstance();
+    const adminDoc = {
+      ...insertAdmin,
+      createdAt: new Date(),
+    };
+    const result = await database.collection("adminUsers").insertOne(adminDoc);
+    const admin = await database.collection("adminUsers").findOne({ _id: result.insertedId });
+    return toAdminUser(admin!);
   }
 }
 

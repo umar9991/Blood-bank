@@ -1,5 +1,5 @@
+import "dotenv/config";
 import { db } from "./db";
-import { donors, adminUsers } from "@shared/schema";
 import { randomBytes } from "crypto";
 import bcrypt from "bcrypt";
 
@@ -8,59 +8,68 @@ function generateDonorId(): string {
 }
 
 const sampleDonors = [
-  { fullName: "Michael Johnson", email: "michael.j@email.com", phone: "5551234567", bloodGroup: "A+", city: "New York", age: 28, address: "123 Broadway Ave, Manhattan", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-09-15" },
-  { fullName: "Sarah Williams", email: "sarah.w@email.com", phone: "5551234568", bloodGroup: "B+", city: "Los Angeles", age: 32, address: "456 Sunset Blvd, Hollywood", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-08-20" },
-  { fullName: "David Miller", email: "david.m@email.com", phone: "5551234569", bloodGroup: "O+", city: "Chicago", age: 25, address: "789 Lake Shore Dr", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-10-05" },
-  { fullName: "Emily Davis", email: "emily.d@email.com", phone: "5551234570", bloodGroup: "AB+", city: "Houston", age: 35, address: "101 Texas Ave, Downtown", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-07-12" },
-  { fullName: "James Wilson", email: "james.w@email.com", phone: "5551234571", bloodGroup: "A-", city: "Phoenix", age: 30, address: "202 Desert Rd, Scottsdale", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-11-01" },
-  { fullName: "Jennifer Brown", email: "jennifer.b@email.com", phone: "5551234572", bloodGroup: "B-", city: "Philadelphia", age: 27, address: "303 Liberty St", isAvailable: false, isEmergencyDonor: false, lastDonationDate: "2024-06-18" },
-  { fullName: "Robert Taylor", email: "robert.t@email.com", phone: "5551234573", bloodGroup: "O-", city: "San Antonio", age: 40, address: "404 Alamo Plaza", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-09-28" },
-  { fullName: "Lisa Anderson", email: "lisa.a@email.com", phone: "5551234574", bloodGroup: "AB-", city: "San Diego", age: 33, address: "505 Pacific Beach Blvd", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-08-05" },
-  { fullName: "Christopher Thomas", email: "chris.t@email.com", phone: "5551234575", bloodGroup: "A+", city: "Dallas", age: 29, address: "606 Commerce St", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-10-20" },
-  { fullName: "Patricia Jackson", email: "patricia.j@email.com", phone: "5551234576", bloodGroup: "B+", city: "San Jose", age: 26, address: "707 Silicon Valley Way", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-11-10" },
-  { fullName: "Matthew White", email: "matthew.w@email.com", phone: "5551234577", bloodGroup: "O+", city: "Austin", age: 38, address: "808 Congress Ave", isAvailable: false, isEmergencyDonor: false, lastDonationDate: "2024-05-22" },
-  { fullName: "Amanda Harris", email: "amanda.h@email.com", phone: "5551234578", bloodGroup: "A+", city: "Jacksonville", age: 31, address: "909 Beach Blvd", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-09-08" },
-  { fullName: "Daniel Martin", email: "daniel.m@email.com", phone: "5551234579", bloodGroup: "B-", city: "Fort Worth", age: 45, address: "1010 Sundance Square", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-07-30" },
-  { fullName: "Jessica Garcia", email: "jessica.g@email.com", phone: "5551234580", bloodGroup: "AB+", city: "Columbus", age: 28, address: "1111 High St", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-10-15" },
-  { fullName: "Anthony Rodriguez", email: "anthony.r@email.com", phone: "5551234581", bloodGroup: "O-", city: "Charlotte", age: 34, address: "1212 Trade St", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-08-25" },
-  { fullName: "Michelle Martinez", email: "michelle.m@email.com", phone: "5551234582", bloodGroup: "A-", city: "New York", age: 24, address: "1313 Park Ave", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-11-05" },
-  { fullName: "Kevin Lee", email: "kevin.l@email.com", phone: "5551234583", bloodGroup: "B+", city: "Los Angeles", age: 42, address: "1414 Rodeo Dr", isAvailable: false, isEmergencyDonor: false, lastDonationDate: "2024-04-10" },
-  { fullName: "Stephanie Clark", email: "stephanie.c@email.com", phone: "5551234584", bloodGroup: "O+", city: "Chicago", age: 30, address: "1515 Michigan Ave", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-09-18" },
-  { fullName: "Brian Lewis", email: "brian.l@email.com", phone: "5551234585", bloodGroup: "AB-", city: "Houston", age: 36, address: "1616 Westheimer Rd", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-10-02" },
-  { fullName: "Nicole Walker", email: "nicole.w@email.com", phone: "5551234586", bloodGroup: "A+", city: "Phoenix", age: 29, address: "1717 Camelback Rd", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-08-14" },
-  { fullName: "Mark Hall", email: "mark.h@email.com", phone: "5551234587", bloodGroup: "O+", city: "Dallas", age: 33, address: "1818 Elm St", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-10-28" },
-  { fullName: "Rachel Young", email: "rachel.y@email.com", phone: "5551234588", bloodGroup: "B+", city: "San Diego", age: 27, address: "1919 Harbor Dr", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-09-05" },
-  { fullName: "Steven King", email: "steven.k@email.com", phone: "5551234589", bloodGroup: "A-", city: "San Jose", age: 39, address: "2020 El Camino Real", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-07-20" },
-  { fullName: "Laura Wright", email: "laura.w@email.com", phone: "5551234590", bloodGroup: "AB+", city: "Austin", age: 26, address: "2121 6th St", isAvailable: false, isEmergencyDonor: false, lastDonationDate: "2024-06-05" },
-  { fullName: "Andrew Scott", email: "andrew.s@email.com", phone: "5551234591", bloodGroup: "O-", city: "Charlotte", age: 31, address: "2222 South Blvd", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-11-12" },
+  { fullName: "Ali Ahmed", email: "ali.ahmed@gmail.com", phone: "03001234567", bloodGroup: "A+", city: "Karachi", age: 28, address: "Block 5, Gulshan-e-Iqbal", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-09-15" },
+  { fullName: "Fatima Khan", email: "fatima.khan@gmail.com", phone: "03011234568", bloodGroup: "B+", city: "Lahore", age: 32, address: "Model Town, Lahore", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-08-20" },
+  { fullName: "Hassan Ali", email: "hassan.ali@gmail.com", phone: "03021234569", bloodGroup: "O+", city: "Islamabad", age: 25, address: "Sector F-7, Islamabad", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-10-05" },
+  { fullName: "Ayesha Malik", email: "ayesha.malik@gmail.com", phone: "03031234570", bloodGroup: "AB+", city: "Faisalabad", age: 35, address: "Satiana Road, Faisalabad", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-07-12" },
+  { fullName: "Muhammad Usman", email: "muhammad.usman@gmail.com", phone: "03041234571", bloodGroup: "A-", city: "Rawalpindi", age: 30, address: "Raja Bazaar, Rawalpindi", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-11-01" },
+  { fullName: "Zainab Sheikh", email: "zainab.sheikh@gmail.com", phone: "03051234572", bloodGroup: "B-", city: "Multan", age: 27, address: "Cantt Area, Multan", isAvailable: false, isEmergencyDonor: false, lastDonationDate: "2024-06-18" },
+  { fullName: "Hamza Raza", email: "hamza.raza@gmail.com", phone: "03061234573", bloodGroup: "O-", city: "Peshawar", age: 40, address: "University Road, Peshawar", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-09-28" },
+  { fullName: "Sana Iqbal", email: "sana.iqbal@gmail.com", phone: "03071234574", bloodGroup: "AB-", city: "Quetta", age: 33, address: "Jinnah Road, Quetta", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-08-05" },
+  { fullName: "Bilal Hassan", email: "bilal.hassan@gmail.com", phone: "03081234575", bloodGroup: "A+", city: "Sialkot", age: 29, address: "Allama Iqbal Road, Sialkot", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-10-20" },
+  { fullName: "Hira Zafar", email: "hira.zafar@gmail.com", phone: "03091234576", bloodGroup: "B+", city: "Gujranwala", age: 26, address: "GT Road, Gujranwala", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-11-10" },
+  { fullName: "Omar Farooq", email: "omar.farooq@gmail.com", phone: "03101234577", bloodGroup: "O+", city: "Hyderabad", age: 38, address: "Qasimabad, Hyderabad", isAvailable: false, isEmergencyDonor: false, lastDonationDate: "2024-05-22" },
+  { fullName: "Mariam Abbas", email: "mariam.abbas@gmail.com", phone: "03111234578", bloodGroup: "A+", city: "Bahawalpur", age: 31, address: "Model Town, Bahawalpur", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-09-08" },
+  { fullName: "Tariq Mehmood", email: "tariq.mehmood@gmail.com", phone: "03121234579", bloodGroup: "B-", city: "Sargodha", age: 45, address: "Cantt Area, Sargodha", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-07-30" },
+  { fullName: "Sara Nadeem", email: "sara.nadeem@gmail.com", phone: "03131234580", bloodGroup: "AB+", city: "Sukkur", age: 28, address: "Rohri Bypass, Sukkur", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-10-15" },
+  { fullName: "Ahmed Rizwan", email: "ahmed.rizwan@gmail.com", phone: "03141234581", bloodGroup: "O-", city: "Larkana", age: 34, address: "Station Road, Larkana", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-08-25" },
+  { fullName: "Nida Aslam", email: "nida.aslam@gmail.com", phone: "03151234582", bloodGroup: "A-", city: "Karachi", age: 24, address: "Clifton, Karachi", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-11-05" },
+  { fullName: "Waseem Akram", email: "waseem.akram@gmail.com", phone: "03161234583", bloodGroup: "B+", city: "Lahore", age: 42, address: "DHA Phase 5, Lahore", isAvailable: false, isEmergencyDonor: false, lastDonationDate: "2024-04-10" },
+  { fullName: "Rabia Tariq", email: "rabia.tariq@gmail.com", phone: "03171234584", bloodGroup: "O+", city: "Islamabad", age: 30, address: "Sector G-11, Islamabad", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-09-18" },
+  { fullName: "Faisal Naeem", email: "faisal.naeem@gmail.com", phone: "03181234585", bloodGroup: "AB-", city: "Faisalabad", age: 36, address: "Peoples Colony, Faisalabad", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-10-02" },
+  { fullName: "Amina Shahid", email: "amina.shahid@gmail.com", phone: "03191234586", bloodGroup: "A+", city: "Rawalpindi", age: 29, address: "Chaklala Scheme, Rawalpindi", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-08-14" },
+  { fullName: "Imran Yousuf", email: "imran.yousuf@gmail.com", phone: "03201234587", bloodGroup: "O+", city: "Multan", age: 33, address: "Bosan Road, Multan", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-10-28" },
+  { fullName: "Khadija Rehman", email: "khadija.rehman@gmail.com", phone: "03211234588", bloodGroup: "B+", city: "Peshawar", age: 27, address: "Hayatabad, Peshawar", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-09-05" },
+  { fullName: "Saad Mahmood", email: "saad.mahmood@gmail.com", phone: "03221234589", bloodGroup: "A-", city: "Quetta", age: 39, address: "Sariab Road, Quetta", isAvailable: true, isEmergencyDonor: false, lastDonationDate: "2024-07-20" },
+  { fullName: "Hina Javed", email: "hina.javed@gmail.com", phone: "03231234590", bloodGroup: "AB+", city: "Sialkot", age: 26, address: "Daska Road, Sialkot", isAvailable: false, isEmergencyDonor: false, lastDonationDate: "2024-06-05" },
+  { fullName: "Zubair Ali", email: "zubair.ali@gmail.com", phone: "03241234591", bloodGroup: "O-", city: "Gujranwala", age: 31, address: "GT Road, Gujranwala", isAvailable: true, isEmergencyDonor: true, lastDonationDate: "2024-11-12" },
 ];
 
 async function seed() {
   console.log("Seeding database...");
   
   try {
-    const existingAdmin = await db.select().from(adminUsers).limit(1);
-    if (existingAdmin.length === 0) {
+    const database = await db.getInstance();
+    
+    // Check if admin exists
+    const existingAdmin = await database.collection("adminUsers").findOne({ username: "admin" });
+    if (!existingAdmin) {
       const hashedPassword = await bcrypt.hash("bloodlink2024", 10);
-      await db.insert(adminUsers).values({
+      await database.collection("adminUsers").insertOne({
         username: "admin",
         password: hashedPassword,
+        createdAt: new Date(),
       });
       console.log("Created default admin account (username: admin, password: bloodlink2024)");
     } else {
       console.log("Admin account already exists, skipping...");
     }
 
-    const existingDonors = await db.select().from(donors).limit(1);
-    if (existingDonors.length === 0) {
-      for (const donor of sampleDonors) {
-        const donorId = generateDonorId();
-        await db.insert(donors).values({ ...donor, donorId });
-      }
-      console.log(`Successfully added ${sampleDonors.length} sample donors!`);
-    } else {
-      console.log("Donors already exist, skipping...");
+    // Replace all existing donors with Pakistani data
+    const existingDonorsCount = await database.collection("donors").countDocuments();
+    if (existingDonorsCount > 0) {
+      console.log(`Found ${existingDonorsCount} existing donors. Replacing with Pakistani data...`);
+      await database.collection("donors").deleteMany({});
+      console.log("Deleted all existing donors.");
     }
+    
+    const donorsToInsert = sampleDonors.map(donor => ({
+      ...donor,
+      donorId: generateDonorId(),
+      createdAt: new Date(),
+    }));
+    await database.collection("donors").insertMany(donorsToInsert);
+    console.log(`Successfully added ${sampleDonors.length} Pakistani donors!`);
   } catch (error) {
     console.error("Error seeding database:", error);
   }

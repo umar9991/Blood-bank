@@ -53,7 +53,7 @@ export async function registerRoutes(
       console.error("Error fetching donors:", error);
       res.status(500).json({ error: "Failed to fetch donors" });
     }
-  });
+  }); 
 
   app.get("/api/donors/search", async (req, res) => {
     try {
