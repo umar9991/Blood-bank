@@ -17,7 +17,7 @@ if (-not $psqlCheck) {
 }
 
 Write-Host "PostgreSQL found [OK]" -ForegroundColor Green
-Write-Host ""
+Write-Host "" 
 
 # Check if PostgreSQL service is running
 Write-Host "Checking PostgreSQL service..." -ForegroundColor Yellow

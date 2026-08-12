@@ -24,7 +24,14 @@ export function registerRoutes(app: Express): void {
         return res.status(401).json({ error: "Invalid credentials" });
       }
 
-      const token = generateToken(admin.id, admin.username);
+      // Mongo admins use legacy numeric `id` from `_id`; fall back if missing
+      const adminId = admin.id ?? admin._id?.toString();
+      if (adminId == null) {
+        console.error("Admin record missing id/_id:", admin.username);
+        return res.status(500).json({ error: "Login failed" });
+      }
+
+      const token = generateToken(adminId, admin.username);
       res.json({ token, username: admin.username });
     } catch (error) {
       if (error instanceof z.ZodError) {
